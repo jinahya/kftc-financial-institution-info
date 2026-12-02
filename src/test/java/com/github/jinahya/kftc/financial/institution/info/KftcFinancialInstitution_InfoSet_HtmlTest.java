@@ -20,21 +20,19 @@ package com.github.jinahya.kftc.financial.institution.info;
  * #L%
  */
 
-import htmlflow.HtmlFlow;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
-import org.xmlet.htmlapifaster.EnumCrossoriginCrossOriginType;
-import org.xmlet.htmlapifaster.EnumRelType;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Comparator;
-import java.util.stream.IntStream;
+import java.util.List;
 
 @Slf4j
-class KftcFinancialInstitution_InfoSet_HtmlTest {
+class KftcFinancialInstitution_InfoSet_HtmlTest extends _KftcFinancialInstitution_HtmlTest {
 
     // -----------------------------------------------------------------------------------------------------------------
     @Test
@@ -43,60 +41,43 @@ class KftcFinancialInstitution_InfoSet_HtmlTest {
         final var path = _IoTestUtils.buildOutputFile("info_set.html");
         try (var stream = new FileOutputStream(path.toFile());
              var writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
-            final var flow = HtmlFlow.doc(writer)
-                    .html()
-                    .attrLang("ko")
-                    .head()
-                    .title().text("KFTC Financial Institution Branch Info").__()
+            final var list = instance.list().stream()
+                    .sorted(Comparator.comparing(KftcFinancialInstitutionInfo::getCategory)
+                                    .thenComparing(KftcFinancialInstitutionInfo::getCode))
+                    .toList();
 
-                    // https://pure-css.github.io/start/
-                    .link()
-                    .attrRel(EnumRelType.STYLESHEET)
-                    .attrHref("https://cdn.jsdelivr.net/npm/purecss@3.0.0/build/pure-min.css")
-                    .addAttr("integrity", "sha384-X38yfunGUhNzHpBaEBsWLO+A0HDYOQi8ufWDkZ0k9e0eXz/tH3II7uKZ9msv++Ls")
-                    .attrCrossorigin(EnumCrossoriginCrossOriginType.ANONYMOUS)
-                    .__() // </link>
-
-                    .meta().attrName("viewport").attrContent("width=device-width, initial-scale=1").__()
-
-                    .__() // </head>
-
-                    .body()
-
-//                    .table().attrClass("pure-table pure-table-striped pure-u-1-1")
-                    .table().attrClass("pure-table")
+            final var body = body(writer, "KFTC Financial Institution Info", true);
+            final var headerRow = body
+                    .table().attrClass(TABLE_CLASS)
                     .thead()
-                    .tr()
-                    .td().text("#").__()
-                    .td().text("Category").__()
-                    .td().text("Code").__()
-                    .td().text("Name").__()
-                    .td().text("Representative").__()
+                    .tr();
+            numberHeader(headerRow);
+            selectFilterHeader(headerRow, "Category",
+                               Arrays.stream(KftcFinancialInstitutionCategory.values()).map(Enum::name).toList());
+            textFilterHeader(headerRow, "Code");
+            textFilterHeader(headerRow, "Name");
+            checkboxFilterHeader(headerRow, "Representative", List.of("true", "false"));
+            final var tbody = headerRow
                     .__() // </tr>
                     .__() // </thead>
                     .tbody();
 
-            final var list = instance.list().stream()
-                    .sorted(Comparator.<KftcFinancialInstitutionInfo, String>comparing(e -> e.getCategory().name())
-                                    .thenComparing(KftcFinancialInstitutionInfo::getCode))
-                    .toList();
-            IntStream.rangeClosed(1, list.size()).forEach(i -> {
-                final var e = list.get(i - 1);
-                flow.tr()
-                        .td().text(Integer.toString(i)).__()
+            for (int i = 0; i < list.size(); i++) {
+                final var e = list.get(i);
+                tbody.tr()
+                        .td().text(Integer.toString(i + 1)).__()
                         .td().text(e.getCategory().name()).__()
-                        .td().text(e.getCode()).__()
-                        .td().text(e.getName()).__()
-                        .td().text(e.isRepresentative()).__()
-                        .__() // </tr>
-                ;
-            });
+                        .td().text(cell(e.getCode())).__()
+                        .td().text(cell(e.getName())).__()
+                        .td().text(Boolean.toString(e.isRepresentative())).__()
+                        .__(); // </tr>
+            }
 
-            flow.__()
-                    .__() // </tbody>
+            tbody.__() // </tbody>
                     .__() // </table>
-                    .__() // </html>
-            ;
+                    .script().raw(SCRIPT).__()
+                    .__() // </body>
+                    .__(); // </html>
         }
     }
 }

@@ -20,7 +20,6 @@ package com.github.jinahya.kftc.financial.institution.info;
  * #L%
  */
 
-import htmlflow.HtmlFlow;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 
@@ -28,9 +27,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
+import java.util.Objects;
 
 @Slf4j
-class KftcFinancialInstitution_BranchInfoSet_HtmlTest {
+class KftcFinancialInstitution_BranchInfoSet_HtmlTest extends _KftcFinancialInstitution_HtmlTest {
 
     // -----------------------------------------------------------------------------------------------------------------
     @Test
@@ -39,18 +40,53 @@ class KftcFinancialInstitution_BranchInfoSet_HtmlTest {
         final var path = _IoTestUtils.buildOutputFile("branch_info_set.html");
         try (var stream = new FileOutputStream(path.toFile());
              var writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
-            HtmlFlow.doc(writer)
-                    .html()
+            final var list = instance.list().stream()
+                    .sorted(Comparator.comparing(KftcFinancialInstitutionBranchInfo::getBranchCode))
+                    .toList();
 
-                    .head()
-                    .title().text("KFTC Financial Institution Branch Info").__()
-                    .__()
+            final var body = body(writer, "KFTC Financial Institution Branch Info", false);
+            final var headerRow = body
+                    .table().attrClass(TABLE_CLASS)
+                    .thead()
+                    .tr();
+            numberHeader(headerRow);
+            textFilterHeader(headerRow, "Branch Code");
+            textFilterHeader(headerRow, "Institution");
+            textFilterHeader(headerRow, "Branch Name");
+            textFilterHeader(headerRow, "Phone");
+            textFilterHeader(headerRow, "Fax");
+            textFilterHeader(headerRow, "Postal Code");
+            textFilterHeader(headerRow, "Address");
+            checkboxFilterHeader(headerRow, "Status",
+                                 list.stream().map(e -> cell(e.getStatus())).distinct().sorted().toList());
+            textFilterHeader(headerRow, "Managing Branch");
+            final var tbody = headerRow
+                    .__() // </tr>
+                    .__() // </thead>
+                    .tbody();
 
-                    .body()
-                    .__()
+            for (int i = 0; i < list.size(); i++) {
+                final var e = list.get(i);
+                Objects.requireNonNull(e, "null element at " + i);
+                tbody.tr()
+                        .td().text(Integer.toString(i + 1)).__()
+                        .td().text(cell(e.getBranchCode())).__()
+                        .td().text(cell(e.getFinancialInstitutionName())).__()
+                        .td().text(cell(e.getBranchName())).__()
+                        .td().text(cell(e.getPhoneNumber())).__()
+                        .td().text(cell(e.getFaxNumber())).__()
+                        .td().text(cell(e.getPostalCode())).__()
+                        .td().text(cell(e.getAddress())).__()
+                        .td().text(cell(e.getStatus())).__()
+                        .td().text(cell(e.getManagingBranchCode())).__()
+                        .__(); // </tr>
+            }
 
-                    .__() // </html>
-            ;
+            tbody.__() // </tbody>
+                    .__() // </table>
+                    .script().raw(SCRIPT).__()
+                    .__() // </body>
+                    .__(); // </html>
         }
     }
 }
