@@ -497,6 +497,7 @@
               <report>test-javadoc</report>
             </reports>
             <configuration>
+              <release>${maven.compiler.testRelease}</release>
               <show>package</show>
             </configuration>
           </reportSet>
